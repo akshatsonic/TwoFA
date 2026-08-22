@@ -25,5 +25,11 @@ struct TwoFAApp: App {
                 .environmentObject(store)
         }
         .windowResizability(.contentSize)
+
+        Window("Import from Google Authenticator", id: "import") {
+            ImportView()
+                .environmentObject(store)
+        }
+        .windowResizability(.contentSize)
     }
 }
