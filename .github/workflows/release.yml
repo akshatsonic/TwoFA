@@ -34,14 +34,28 @@ jobs:
       - name: Build and assemble 2FA.app
         run: ./build.sh
 
-      - name: Package app as zip
+      - name: Package app as DMG
         run: |
-          ditto -c -k --sequesterRsrc --keepParent "2FA.app" "2FA-${{ steps.meta.outputs.tag }}.zip"
-          ls -lh "2FA-${{ steps.meta.outputs.tag }}.zip"
+          STAGING_DIR="dmg-staging"
+          DMG_NAME="2FA-${{ steps.meta.outputs.tag }}.dmg"
+          mkdir -p "${STAGING_DIR}"
+          cp -R "2FA.app" "${STAGING_DIR}/"
+          ln -s /Applications "${STAGING_DIR}/Applications"
+          hdiutil create -volname "2FA" -srcfolder "${STAGING_DIR}" -ov -format UDZO "${DMG_NAME}"
+          ls -lh "${DMG_NAME}"
+
+      - name: Ensure release does not already exist
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "${{ steps.meta.outputs.tag }}" >/dev/null 2>&1; then
+            echo "::error::Release ${{ steps.meta.outputs.tag }} already exists; bump the version instead."
+            exit 1
+          fi
 
       - name: Create release and upload asset
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.meta.outputs.tag }}
-          files: 2FA-${{ steps.meta.outputs.tag }}.zip
+          files: 2FA-${{ steps.meta.outputs.tag }}.dmg
           generate_release_notes: true
