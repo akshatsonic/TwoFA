@@ -47,6 +47,36 @@ final class AccountStore: ObservableObject {
         return true
     }
 
+    /// Bulk-imports accounts (e.g. from a Google Authenticator export),
+    /// skipping any whose secret is already stored so re-importing the same
+    /// export is safe. Returns the accounts that were actually added.
+    @discardableResult
+    func importAccounts(_ entries: [GoogleAuthenticatorMigration.ImportedEntry]) -> [Account] {
+        var knownSecrets = Set<Data>()
+        for account in accounts {
+            if let secret = KeychainStore.load(id: account.id) {
+                knownSecrets.insert(secret)
+            }
+        }
+
+        var imported: [Account] = []
+        for entry in entries {
+            guard !entry.secret.isEmpty, !knownSecrets.contains(entry.secret) else { continue }
+            knownSecrets.insert(entry.secret)
+
+            var account = entry.account
+            account.order = (accounts.map(\.order).max() ?? -1) + 1
+            KeychainStore.save(id: account.id, secret: entry.secret)
+            accounts.append(account)
+            imported.append(account)
+        }
+
+        if !imported.isEmpty {
+            persist()
+        }
+        return imported
+    }
+
     func removeAccount(_ account: Account) {
         KeychainStore.delete(id: account.id)
         accounts.removeAll { $0.id == account.id }

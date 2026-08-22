@@ -58,6 +58,10 @@ struct MenuBarContentView: View {
                 NSApp.activate(ignoringOtherApps: true)
                 openWindow(id: "add-account")
             }
+            MenuBarActionRow(icon: "arrow.down.circle", title: "Import from Google Authenticator…") {
+                NSApp.activate(ignoringOtherApps: true)
+                openWindow(id: "import")
+            }
             MenuBarActionRow(icon: "gearshape", title: "Preferences…") {
                 NSApp.activate(ignoringOtherApps: true)
                 openWindow(id: "preferences")
